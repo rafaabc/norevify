@@ -86,7 +86,7 @@
     "mochawesome": "^8.1.1",
     "mochawesome-merge": "^5.1.1",
     "mochawesome-report-generator": "^6.2.0",
-    "mongodb-memory-server": "^11.4.0",
+    "mongodb-memory-server": "^12.0.0",
     "nodemon": "^3.1.14",
     "prettier": "^3.10.1",
     "serwist": "^9.6.0",
@@ -101,6 +101,23 @@
     "uuid": "^11.1.1",
     "postcss": "^8.5.10",
     "browserslist": "^4.28.8",
-    "js-yaml": "^4.3.2"
+    "js-yaml": "^4.3.2",
+    "mocha": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.8"
+    },
+    "nodemon": {
+      "minimatch": "^11.0.8"
+    },
+    "test-exclude": {
+      "glob": "^14.0.6",
+      "minimatch": "^11.0.8"
+    },
+    "mochawesome-merge": {
+      "glob": "^14.0.6"
+    },
+    "@swagger-api/apidom-reference": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
