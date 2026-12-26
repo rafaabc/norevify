@@ -81,7 +81,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
     "eslint-config-prettier": "^10.1.9",
-    "jsdom": "^30.1.2",
+    "jsdom": "^31.3.0",
     "mocha": "^12.0.3",
     "mochawesome": "^8.1.1",
     "mochawesome-merge": "^5.1.1",
