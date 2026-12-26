@@ -20,6 +20,7 @@
     { "name": "Billing", "description": "Stripe checkout, billing portal, webhook" },
     { "name": "Admin", "description": "Admin-only user management" },
     { "name": "Cron", "description": "Scheduled jobs, authenticated via CRON_SECRET bearer token" },
+    { "name": "Integrations", "description": "Service-to-service endpoints" },
     { "name": "Health", "description": "Health check" }
   ],
   "components": {
@@ -29,6 +30,11 @@
         "type": "http",
         "scheme": "bearer",
         "description": "Static secret from the CRON_SECRET environment variable, not a user JWT."
+      },
+      "integrationToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Static secret from the INTEGRATION_TOKEN environment variable, not a user JWT."
       }
     },
     "schemas": {
@@ -2031,6 +2037,57 @@
           },
           "404": {
             "description": "User not found",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/integrations/monthly-total": {
+      "get": {
+        "tags": ["Integrations"],
+        "summary": "Monthly expense total of the server-configured user",
+        "description": "The user comes from INTEGRATION_USER_ID, never from the request.",
+        "security": [{ "integrationToken": [] }],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "example": "2026-11" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Total for the month (0 when there are no expenses)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "month": { "type": "string", "example": "2026-11" },
+                    "total": { "type": "number", "example": 1234.56 },
+                    "currency": { "type": "string", "example": "DKK" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "month is missing, malformed or in the future",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "401": {
+            "description": "Unauthorized (missing/incorrect INTEGRATION_TOKEN)",
+            "content": {
+              "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
+            }
+          },
+          "500": {
+            "description": "Internal error, including a misconfigured INTEGRATION_USER_ID",
             "content": {
               "application/json": { "schema": { "$ref": "#/components/schemas/Error" } }
             }
