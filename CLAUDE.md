@@ -89,13 +89,14 @@ Sentry gotcha: `instrumentation.js` and `instrumentation-client.js` use CJS (`re
 
 Swagger UI: `GET /api-docs`. Auth: `Authorization: Bearer <token>` → `req.user = { id, username }`.
 
-| Prefix           | Auth | Endpoints                                                                                                                                                |
-| ---------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/auth`      | No   | `POST /google` (sign in **and** sign up)                                                                                                                 |
-| `/api/auth`      | Yes  | `PATCH /currency`, `/language`, `/odometer`; `POST /logout-all`, `/refresh-token`; `DELETE /me` (needs Google `idToken`); `GET /me/export`, `/me/access` |
-| `/api/expenses`  | Yes  | CRUD + `GET /summary?year=&month=&category=`                                                                                                             |
-| `/api/reminders` | Yes  | CRUD + `POST /:id/complete`, `GET /badge-count`                                                                                                          |
-| `/api/health`    | No   | `GET /`                                                                                                                                                  |
+| Prefix              | Auth  | Endpoints                                                                                                                                                |
+| ------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth`         | No    | `POST /google` (sign in **and** sign up)                                                                                                                 |
+| `/api/auth`         | Yes   | `PATCH /currency`, `/language`, `/odometer`; `POST /logout-all`, `/refresh-token`; `DELETE /me` (needs Google `idToken`); `GET /me/export`, `/me/access` |
+| `/api/expenses`     | Yes   | CRUD + `GET /summary?year=&month=&category=`                                                                                                             |
+| `/api/reminders`    | Yes   | CRUD + `POST /:id/complete`, `GET /badge-count`                                                                                                          |
+| `/api/integrations` | Token | `GET /monthly-total?month=YYYY-MM` (`INTEGRATION_TOKEN`; user fixed by `INTEGRATION_USER_ID`)                                                            |
+| `/api/health`       | No    | `GET /`                                                                                                                                                  |
 
 ## Tests
 
