@@ -103,7 +103,7 @@ export default function DashboardPage() {
       <div className={styles.header}>
         <PageTitle>{t('dashboard.heading')}</PageTitle>
         {years.length > 1 && (
-          <div className={styles.yearFilter} role="group" aria-label={t('dashboard.yearFilter')}>
+          <fieldset className={styles.yearFilter} aria-label={t('dashboard.yearFilter')}>
             {years.map((year) => (
               <button
                 key={year}
@@ -115,7 +115,7 @@ export default function DashboardPage() {
                 {year}
               </button>
             ))}
-          </div>
+          </fieldset>
         )}
       </div>
 

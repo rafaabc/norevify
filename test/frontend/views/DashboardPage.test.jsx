@@ -102,9 +102,8 @@ describe('DashboardPage year filter', () => {
 
   const renderPage = async (data) => {
     mockList.mockResolvedValue(data);
-    await act(async () => {
-      render(<DashboardPage />);
-    });
+    render(<DashboardPage />);
+    await screen.findAllByTestId('gauge');
   };
   const gauges = () => screen.getAllByTestId('gauge').map((g) => g.textContent);
   const yearButton = (y) => screen.queryByRole('button', { name: String(y) });
