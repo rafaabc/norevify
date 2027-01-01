@@ -406,8 +406,9 @@ describe('incomeService.getProfitSummary() monthly breakdown', () => {
 
   it('anchors each month cost-per-km on the last fill before that month', async () => {
     const u = await proUser('breakdown4');
-    const jan = `${YEAR}-01-10`;
-    const feb = `${YEAR}-02-10`;
+    const year = YEAR - 1; // past year: fixtures are never in the future
+    const jan = `${year}-01-10`;
+    const feb = `${year}-02-10`;
     await incomeService.createIncome(u, { date: feb, amount: 500, source: 'Uber', km: 100 });
     await expensesService.createExpense(u, {
       date: jan,
@@ -425,7 +426,7 @@ describe('incomeService.getProfitSummary() monthly breakdown', () => {
     });
 
     const summary = await incomeService.getProfitSummary(u, {
-      year: String(YEAR),
+      year: String(year),
       breakdown: 'monthly',
     });
     const febRow = summary.months.find((r) => r.month === 2);
@@ -479,13 +480,14 @@ describe('incomeService.getProfitSummary() monthly breakdown', () => {
 
   it('falls back to the full calendar year when the user has no income at all', async () => {
     const u = await proUser('breakdown-noincome');
+    const year = YEAR - 1; // past year: fixtures are never in the future
     await expensesService.createExpense(u, {
-      date: `${YEAR}-06-01`,
+      date: `${year}-06-01`,
       category: 'Parking',
       amount: 10,
     });
     const summary = await incomeService.getProfitSummary(u, {
-      year: String(YEAR),
+      year: String(year),
       breakdown: 'monthly',
     });
     assert.strictEqual(summary.months.length, 12);
@@ -494,14 +496,15 @@ describe('incomeService.getProfitSummary() monthly breakdown', () => {
 
   it('falls back to the full calendar year when requesting a year before the user’s first income', async () => {
     const u = await proUser('breakdown-earlieryear');
+    const year = YEAR - 2; // past year: fixtures are never in the future
     await expensesService.createExpense(u, {
-      date: `${YEAR - 1}-06-01`,
+      date: `${year}-06-01`,
       category: 'Parking',
       amount: 10,
     });
-    await incomeService.createIncome(u, { date: `${YEAR}-09-01`, amount: 100, source: 'Uber' });
+    await incomeService.createIncome(u, { date: `${year + 1}-09-01`, amount: 100, source: 'Uber' });
     const summary = await incomeService.getProfitSummary(u, {
-      year: String(YEAR - 1),
+      year: String(year),
       breakdown: 'monthly',
     });
     assert.strictEqual(summary.months.length, 12);
@@ -510,13 +513,15 @@ describe('incomeService.getProfitSummary() monthly breakdown', () => {
 
   it('leaves the yearly summary unchanged when the first income is in January (regression lock)', async () => {
     const u = await proUser('breakdown-january-anchor');
-    await incomeService.createIncome(u, { date: `${YEAR}-01-15`, amount: 500, source: 'Uber' });
+    // A past year: mid-January of the current year is still in the future on early January runs.
+    const year = YEAR - 1;
+    await incomeService.createIncome(u, { date: `${year}-01-15`, amount: 500, source: 'Uber' });
     await expensesService.createExpense(u, {
-      date: `${YEAR}-01-10`,
+      date: `${year}-01-10`,
       category: 'Parking',
       amount: 50,
     });
-    const summary = await incomeService.getProfitSummary(u, { year: String(YEAR) });
+    const summary = await incomeService.getProfitSummary(u, { year: String(year) });
     assert.strictEqual(summary.totalIncome, 500);
     assert.strictEqual(summary.totalExpenses, 50);
     assert.strictEqual(summary.profit, 450);
