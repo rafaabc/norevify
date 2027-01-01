@@ -36,11 +36,14 @@ export function proxy(request) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const cspHeader = buildCspHeader(nonce);
 
-  // x-nonce lets app/layout.jsx read the same nonce back via next/headers, forcing
-  // this route into dynamic rendering — required for Next to attach the nonce it
-  // parses from the response's CSP header to its own framework/page scripts.
+  // Next parses the nonce from the CSP header on the *request* during rendering and
+  // attaches it to its framework/page scripts; without it 'strict-dynamic' blocks
+  // them all. `next start` copies the response header onto the request, so a local
+  // run does not reveal its absence. x-nonce exposes the same nonce to server code.
+  // app/layout.jsx calls headers() to keep every route dynamically rendered.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', cspHeader);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', cspHeader);
