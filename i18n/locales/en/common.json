@@ -126,7 +126,9 @@
     "amount": "Amount",
     "date": "Date",
     "description": "Description",
-    "monthlySpend": "Monthly Spend {{year}}"
+    "monthlySpend": "Monthly Spend {{year}}",
+    "peakMonth": "Peak: {{month}}",
+    "yearFilter": "Year"
   },
   "expenses": {
     "heading": "Expenses",

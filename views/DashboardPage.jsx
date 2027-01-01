@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { expensesApi } from '@/services/apiService.js';
@@ -18,7 +18,7 @@ import {
   computeFuelShare,
   computeAvgMonthly,
 } from '@/utils/aggregations.js';
-import { formatDate } from '@/utils/formatDate.js';
+import { formatDate, currentYear, getMonthName } from '@/utils/formatDate.js';
 import { formatCurrency } from '@/utils/formatCurrency.js';
 import { categoryLabel } from '@/utils/categories.js';
 import styles from './DashboardPage.module.css';
@@ -30,7 +30,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const currentYear = useMemo(() => new Date().getFullYear(), []);
+  const thisYear = currentYear();
+  const [selectedYear, setSelectedYear] = useState(thisYear);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,24 +40,8 @@ export default function DashboardPage() {
       setLoading(true);
       setError('');
       try {
-        const now = new Date();
-        const isJanuary = now.getMonth() === 0;
-
-        const requests = [expensesApi.list({ year: currentYear })];
-        if (isJanuary) {
-          requests.push(expensesApi.list({ year: currentYear - 1 }));
-        }
-
-        const results = await Promise.all(requests);
-        if (cancelled) return;
-
-        const curYearData = results[0];
-        const prevYearData = isJanuary ? results[1] : [];
-        const allExpenses = [...prevYearData, ...curYearData];
-
-        setExpenses(
-          allExpenses.map((e) => ({ ...e, _curYear: e.date.startsWith(String(currentYear)) })),
-        );
+        const data = await expensesApi.list();
+        if (!cancelled) setExpenses(data);
       } catch (err) {
         if (!cancelled) setError(err.message);
       } finally {
@@ -68,45 +53,84 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [currentYear]);
+  }, []);
 
   if (loading) return <Loading />;
   if (error) return <ErrorBanner message={error} />;
 
-  const curYearExpenses = expenses.filter((e) => e._curYear);
+  const years = [...new Set([thisYear, ...expenses.map((e) => Number(e.date.slice(0, 4)))])].sort(
+    (x, y) => y - x,
+  );
+  const yearExpenses = expenses.filter((e) => e.date.startsWith(String(selectedYear)));
+  const isCurrentYear = selectedYear === thisYear;
 
-  const mtd = computeMtd(curYearExpenses);
+  const ytd = computeYtd(yearExpenses, new Date(selectedYear, 0, 1));
+  const fuelShare = computeFuelShare(yearExpenses);
 
-  const ytd = computeYtd(curYearExpenses);
-  const fuelShare = computeFuelShare(curYearExpenses);
-
-  const monthlyData = aggregateByMonth(curYearExpenses);
+  const monthlyData = aggregateByMonth(yearExpenses);
   const avgMonthly = computeAvgMonthly(monthlyData);
 
-  const categoryData = aggregateByCategory(curYearExpenses);
+  const categoryData = aggregateByCategory(yearExpenses);
 
   const peakMonth = monthlyData.length > 0 ? Math.max(...monthlyData.map((m) => m.total)) : 0;
 
-  const recentExpenses = [...curYearExpenses]
+  // A closed year has no "this month", so the first card shows its peak month instead.
+  let firstCard;
+  if (isCurrentYear) {
+    const mtd = computeMtd(yearExpenses);
+    firstCard = {
+      label: t('dashboard.thisMonth'),
+      value: mtd,
+      percent: peakMonth > 0 ? Math.min(100, Math.round((mtd / peakMonth) * 100)) : 0,
+      redlineAt: 90,
+    };
+  } else {
+    const peak = monthlyData.find((m) => m.total === peakMonth);
+    firstCard = {
+      label: t('dashboard.peakMonth', { month: getMonthName(Number(peak.month.slice(5))) }),
+      value: peak.total,
+      percent: 100,
+      redlineAt: 100,
+    };
+  }
+
+  const recentExpenses = [...yearExpenses]
     .sort((a, b) => new Date(b.date) - new Date(a.date))
     .slice(0, 5);
 
   return (
     <div className={styles.page}>
-      <PageTitle className={styles.pageTitle}>{t('dashboard.heading')}</PageTitle>
+      <div className={styles.header}>
+        <PageTitle>{t('dashboard.heading')}</PageTitle>
+        {years.length > 1 && (
+          <div className={styles.yearFilter} role="group" aria-label={t('dashboard.yearFilter')}>
+            {years.map((year) => (
+              <button
+                key={year}
+                type="button"
+                className={`btn ${year === selectedYear ? 'btn-primary' : 'btn-secondary'}`}
+                aria-pressed={year === selectedYear}
+                onClick={() => setSelectedYear(year)}
+              >
+                {year}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className={styles.kpiRow}>
         <div className={styles.gaugeCard}>
           <Gauge
-            label={t('dashboard.thisMonth')}
-            value={formatCurrency(mtd, currency)}
-            percent={peakMonth > 0 ? Math.min(100, Math.round((mtd / peakMonth) * 100)) : 0}
-            redlineAt={90}
+            label={firstCard.label}
+            value={formatCurrency(firstCard.value, currency)}
+            percent={firstCard.percent}
+            redlineAt={firstCard.redlineAt}
           />
         </div>
         <div className={styles.gaugeCard}>
           <Gauge
-            label={`${t('dashboard.totalSpent')} ${currentYear}`}
+            label={`${t('dashboard.totalSpent')} ${selectedYear}`}
             value={formatCurrency(ytd, currency)}
             percent={
               avgMonthly > 0 ? Math.min(100, Math.round((ytd / (avgMonthly * 12)) * 100)) : 0
@@ -135,7 +159,7 @@ export default function DashboardPage() {
       <div className={styles.chartsRow}>
         <div className={styles.chartCard}>
           <h2 className={styles.sectionTitle}>
-            {t('dashboard.monthlySpend', { year: currentYear })}
+            {t('dashboard.monthlySpend', { year: selectedYear })}
           </h2>
           <MonthlyTrendChart data={monthlyData} />
         </div>

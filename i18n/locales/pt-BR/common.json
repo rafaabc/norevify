@@ -126,7 +126,9 @@
     "amount": "Valor",
     "date": "Data",
     "description": "Descrição",
-    "monthlySpend": "Gastos Mensais {{year}}"
+    "monthlySpend": "Gastos Mensais {{year}}",
+    "peakMonth": "Pico: {{month}}",
+    "yearFilter": "Ano"
   },
   "expenses": {
     "heading": "Despesas",
